@@ -10,11 +10,11 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
         <button
           type="button"
           onClick={() => reset()}
-          className="h-10 rounded-md bg-accent px-4 text-sm font-medium text-accent-contrast hover:opacity-90"
+          className="h-10 rounded-md bg-accent px-4 text-sm font-medium text-accent-contrast transition hover:bg-accent/85"
         >
           Try again
         </button>
-        <a href="/" className="inline-flex h-10 items-center rounded-md border border-border px-4 text-sm font-medium hover:bg-ground">
+        <a href="/" className="inline-flex h-10 items-center rounded-md border border-border px-4 text-sm font-medium transition hover:border-accent hover:bg-accent/5">
           Back to your vendors
         </a>
       </div>

@@ -12,9 +12,9 @@ export function announceNotifications() {
 }
 
 export const btnPrimary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-accent px-5 text-sm font-semibold text-accent-contrast hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-accent px-5 text-sm font-semibold text-accent-contrast shadow-sm transition hover:bg-accent/85 hover:shadow-md active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none";
 export const btnSecondary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-ground disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-text transition hover:border-accent hover:bg-accent/5 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-border disabled:hover:bg-surface";
 // inline-block + py-1 keeps every text link at least 24 px tall (small text: 20 px line + 8 px).
 export const linkStyle = "inline-block py-1 font-medium text-accent underline-offset-4 hover:underline";
 

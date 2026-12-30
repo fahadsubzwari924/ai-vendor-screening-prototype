@@ -42,7 +42,7 @@ export function NotificationBellShell({ unread = 0 }: { unread?: number }) {
     <Link
       href="/changes"
       aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-      className="relative inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm font-medium text-text hover:bg-ground"
+      className="relative inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm font-medium text-text transition hover:border-accent hover:bg-accent/5"
     >
       <svg aria-hidden viewBox="0 0 20 20" fill="none" className="size-5">
         <path

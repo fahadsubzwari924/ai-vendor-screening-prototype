@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CHECK_STEP_MS, CheckOverlay, checkSteps } from "@/components/check-overlay";
 import { RISK_LABEL, type RiskLevel } from "@/lib/demo-data";
 import { formatDate } from "@/lib/format";
 import { request } from "@/lib/request";
@@ -19,7 +20,7 @@ import {
 type Row = { id: string; name: string; country: string; riskLevel: RiskLevel; lastChecked: string };
 type ListData = { vendors: Row[]; nextCheck: string; monthlyCheckRan: boolean; unread: number };
 type State = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; data: ListData };
-type Notice = { tone: "done" | "info" | "error"; text: string; showChanges?: boolean } | null;
+type Notice = { tone: "done" | "info" | "error"; from: "check" | "reset"; text: string; showChanges?: boolean } | null;
 
 const LEVELS: RiskLevel[] = ["clear", "review", "high"];
 const countTone: Record<RiskLevel, string> = {
@@ -35,13 +36,15 @@ export function Dashboard() {
   const [busy, setBusy] = useState<"refresh" | "reset" | null>(null);
   const busyRef = useRef(false);
   const bannerRef = useRef<HTMLDivElement>(null);
+  const [overlay, setOverlay] = useState<{ steps: string[]; done: number } | null>(null);
 
-  // The banner sits at the top; the button is further down. Bring the result into view.
+  // After the overlay closes, bring the result banner into view and give it focus.
   const justRan = useRef(false);
   useEffect(() => {
     if (notice?.tone === "done" && justRan.current) {
       justRan.current = false;
-      bannerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      bannerRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
       bannerRef.current?.focus({ preventScroll: true });
     }
   }, [notice]);
@@ -61,18 +64,36 @@ export function Dashboard() {
     busyRef.current = true;
     setBusy("refresh");
     setNotice(null);
+
+    // The overlay's steps tick on the client while the real check runs; it closes when both are done.
+    const steps = checkSteps(state.kind === "ready" ? state.data.vendors.length : 12);
+    setOverlay({ steps, done: 0 });
+    const timer = setInterval(
+      () => setOverlay((o) => (o ? { ...o, done: Math.min(o.done + 1, o.steps.length - 1) } : o)),
+      CHECK_STEP_MS,
+    );
+    const paced = new Promise((r) => setTimeout(r, CHECK_STEP_MS * (steps.length - 1) + 400));
+
     const res = await request<{ message: string; changed: number }>(
       "/api/refresh",
       "We couldn't run the monthly check. Please try again.",
       { method: "POST" },
     );
     if (res.ok) {
-      justRan.current = true;
-      setNotice({ tone: "done", text: res.data.message, showChanges: res.data.changed > 0 });
-      announceNotifications();
+      await paced;
+      clearInterval(timer);
+      setOverlay((o) => (o ? { ...o, done: o.steps.length } : o));
       await load(true);
+      await new Promise((r) => setTimeout(r, 300));
+      setOverlay(null);
+      justRan.current = true;
+      setNotice({ tone: "done", from: "check", text: res.data.message, showChanges: res.data.changed > 0 });
+      announceNotifications();
     } else {
-      setNotice({ tone: res.status === 409 ? "info" : "error", text: res.message });
+      // Already run, or the server said no: close at once and say so next to the button.
+      clearInterval(timer);
+      setOverlay(null);
+      setNotice({ tone: res.status === 409 ? "info" : "error", from: "check", text: res.message });
     }
     busyRef.current = false;
     setBusy(null);
@@ -88,11 +109,11 @@ export function Dashboard() {
     });
     if (res.ok) {
       setQuery("");
-      setNotice({ tone: "info", text: "Demo reset. You're back to the 12 sample vendors." });
+      setNotice({ tone: "info", from: "reset", text: "Demo reset. You're back to the 12 sample vendors." });
       announceNotifications();
       await load(true);
     } else {
-      setNotice({ tone: "error", text: res.message });
+      setNotice({ tone: "error", from: "reset", text: res.message });
     }
     busyRef.current = false;
     setBusy(null);
@@ -108,14 +129,7 @@ export function Dashboard() {
       <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           <PageHeading>Your vendors</PageHeading>
-          <p className="mt-2 text-base text-muted">
-            Every vendor you&apos;ve screened, with its latest risk level.{" "}
-            {data && (
-              <span className="text-text">
-                Next automatic check: <span className="font-medium whitespace-nowrap tabular-nums">{formatDate(data.nextCheck)}</span>
-              </span>
-            )}
-          </p>
+          <p className="mt-2 text-base text-muted">Every vendor you&apos;ve screened, with its latest risk level.</p>
         </div>
         <Link href="/screen" className={`${btnPrimary} shrink-0`}>
           Screen a new vendor
@@ -131,6 +145,51 @@ export function Dashboard() {
             </Link>
           )}
         </div>
+      )}
+
+      <section
+        aria-labelledby="monthly-check-heading"
+        className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+      >
+        <div className="flex items-start gap-3">
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-md bg-accent/10 text-accent">
+            <svg viewBox="0 0 20 20" fill="none" className="size-5">
+              <rect x="3" y="4.5" width="14" height="12.5" rx="2" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M3 8.5h14M7 2.5v4M13 2.5v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="monthly-check-heading" className="font-display text-base font-semibold">
+              Monthly check
+            </h2>
+            {data && (
+              <p className="text-sm text-text">
+                Next automatic check:{" "}
+                <span className="font-medium whitespace-nowrap tabular-nums">{formatDate(data.nextCheck)}</span>
+              </p>
+            )}
+            <p className="mt-1 text-sm text-muted">
+              In the real system the monthly check runs by itself on the 1st of each month. Use this button to see what
+              happens.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => void runMonthlyCheck()}
+          disabled={busy !== null}
+          className={`${btnSecondary} w-full shrink-0 border-accent text-accent sm:w-auto`}
+        >
+          {busy === "refresh" ? "Running..." : "Run next monthly check"}
+        </button>
+      </section>
+      {notice && notice.from === "check" && notice.tone !== "done" && (
+        <p
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={`-mt-4 text-sm font-medium ${notice.tone === "error" ? "text-danger" : "text-text"}`}
+        >
+          {notice.text}
+        </p>
       )}
 
       <dl className="grid grid-cols-3 gap-3 sm:gap-4" aria-label="Vendors by risk level">
@@ -237,18 +296,14 @@ export function Dashboard() {
             Demo controls
           </h2>
           <p className="mt-2 text-sm text-muted">
-            In the real system the monthly check runs by itself on the 1st of each month. Use this button to see what
-            happens.
+            Start again from the 12 sample vendors. This clears your screenings, answers and the monthly check.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <button type="button" onClick={() => void runMonthlyCheck()} disabled={busy !== null} className={btnSecondary}>
-              {busy === "refresh" ? "Running..." : "Run next monthly check"}
-            </button>
             <button type="button" onClick={() => void resetDemo()} disabled={busy !== null} className={btnSecondary}>
               {busy === "reset" ? "Resetting..." : "Reset demo"}
             </button>
           </div>
-          {notice && notice.tone !== "done" && (
+          {notice && notice.from === "reset" && notice.tone !== "done" && (
             <p role={notice.tone === "error" ? "alert" : "status"} className={`mt-3 text-sm font-medium ${notice.tone === "error" ? "text-danger" : "text-text"}`}>
               {notice.text}
             </p>
@@ -270,12 +325,14 @@ export function Dashboard() {
               otherwise you see a sample summary.
             </li>
             <li>
-              The monthly check runs from &ldquo;Demo controls&rdquo;; in the real system it runs by itself on the 1st of
-              each month.
+              The monthly check runs from the &ldquo;Run next monthly check&rdquo; button; in the real system it runs by
+              itself on the 1st of each month.
             </li>
           </ul>
         </aside>
       </div>
+
+      {overlay && <CheckOverlay steps={overlay.steps} done={overlay.done} />}
     </div>
   );
 }
