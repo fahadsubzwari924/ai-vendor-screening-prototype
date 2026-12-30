@@ -43,6 +43,16 @@ export function ReportView() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const savingRef = useRef(false);
+  const decisionRef = useRef<HTMLParagraphElement>(null);
+  const focusDecision = useRef(false);
+
+  // After an answer the buttons go away; move keyboard focus to the answer line.
+  useEffect(() => {
+    if (focusDecision.current && decisionRef.current) {
+      focusDecision.current = false;
+      decisionRef.current.focus();
+    }
+  });
 
   const load = useCallback(async () => {
     setState({ kind: "loading" });
@@ -65,7 +75,10 @@ export function ReportView() {
       method: "POST",
       body: { decision },
     });
-    if (res.ok) setState({ kind: "ready", data: res.data });
+    if (res.ok) {
+      focusDecision.current = true;
+      setState({ kind: "ready", data: res.data });
+    }
     else setSaveError(res.message);
     savingRef.current = false;
     setSaving(false);
@@ -182,7 +195,9 @@ export function ReportView() {
           </h2>
           <p className="mt-2 break-words">{decided ? sanctionsLines(v)[0] : matchQuestion(v)}</p>
           {decided ? (
-            <p className="mt-3 font-medium">{decided}</p>
+            <p ref={decisionRef} tabIndex={-1} className="mt-3 font-medium">
+              {decided}
+            </p>
           ) : (
             <div className="mt-4 flex flex-wrap gap-3">
               <button type="button" disabled={saving} onClick={() => void decide("not_same")} className={btnSecondary}>

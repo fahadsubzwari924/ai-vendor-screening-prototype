@@ -15,7 +15,8 @@ export const btnPrimary =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-accent px-5 text-sm font-semibold text-accent-contrast hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60";
 export const btnSecondary =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-medium text-text hover:bg-ground disabled:cursor-not-allowed disabled:opacity-60";
-export const linkStyle = "font-medium text-accent underline-offset-4 hover:underline";
+// inline-block + py-1 keeps every text link at least 24 px tall (small text: 20 px line + 8 px).
+export const linkStyle = "inline-block py-1 font-medium text-accent underline-offset-4 hover:underline";
 
 const chipTone: Record<RiskLevel, string> = {
   clear: "border-success/30 bg-success/10 text-success",
