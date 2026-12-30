@@ -1,0 +1,35 @@
+/* Tokens: build-spec §12 visual notes (no designer), 2026-12-30T09:30Z */
+/*
+ * Tone: formal, serious, respectful, matter-of-fact (a trust and risk product
+ * read by business owners who aren't technical).
+ * Design tokens: the single place for colors, fonts, radius and spacing.
+ * Tailwind v4 turns each variable into utilities, e.g. --color-accent ->
+ * bg-accent / text-accent / border-accent, --radius-md -> rounded-md.
+ * Hex values belong only in this file; components use utilities or var(--...).
+ */
+@theme {
+  /* Color */
+  --color-ground: #f7f8fa;          /* page background */
+  --color-surface: #ffffff;         /* cards, panels */
+  --color-text: #1a202c;            /* body text, headings */
+  --color-muted: #545f71;           /* secondary text (4.5:1 on ground and surface) */
+  --color-accent: #1e4d8c;          /* primary action, links */
+  --color-accent-contrast: #ffffff; /* text on accent (about 8:1) */
+  --color-border: #e2e6ec;          /* dividers, card outlines */
+  --color-danger: #b42318;          /* High risk, errors */
+  --color-success: #1f7a4d;         /* Clear */
+  --color-warning: #9a5b00;         /* Review needed */
+
+  /* Type. --font-brand (Inter) and --font-heading-brand (Plus Jakarta Sans) are set by next/font/local in app/layout.tsx. */
+  --font-sans: var(--font-brand), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-heading-brand), var(--font-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Spacing: 4 px base. p-2 = 8px, p-4 = 16px, p-6 = 24px, p-8 = 32px. */
+  --spacing: 4px;
+}
